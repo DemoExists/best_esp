@@ -253,9 +253,13 @@ function esp:update()
                     else objects.weapon.Visible = false end
 
                     if esp.settings.health_text.enabled then
+                        local hb_offset = 5
+                        if esp.settings.health_bar.enabled and esp.settings.health_bar.side == "left" then
+                            hb_offset 13
+                        end
                         objects.health_text.Text = tostring(math_floor(h))
                         objects.health_text.Color = targetCol or esp.settings.health_text.color
-                        objects.health_text.Position = Vec2(boxPos.X - 15, boxPos.Y + boxSize.Y - (hPerc * boxSize.Y))
+                        objects.health_text.Position = Vec2(boxPos.X - hb_offset, boxPos.Y + boxSize.Y - (hPerc * boxSize.Y))
                         objects.health_text.Visible = true
                     else objects.health_text.Visible = false end
                     
