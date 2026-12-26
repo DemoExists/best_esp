@@ -135,11 +135,11 @@ end
 
 function esp:new_player(plr)
     local drawings = {
-        name = esp:draw("Text", {Size = 14, Center = true, Outline = true, Visible = false, ZIndex = 2}),
-        tool = esp:draw("Text", {Size = 14, Center = true, Outline = true, Visible = false, ZIndex = 2}),
-        health_text = esp:draw("Text", {Size = 14, Center = true, Outline = true, Visible = false, ZIndex = 3}),
-        distance = esp:draw("Text", {Size = 14, Center = true, Outline = true, Visible = false, ZIndex = 2}),
-        weapon = esp:draw("Text", {Size = 14, Center = true, Outline = true, Visible = false, ZIndex = 2}),
+        name = esp:draw("Text", {Size = 15, Center = true, Outline = true, Visible = false, ZIndex = 2, Font = 3}),
+        tool = esp:draw("Text", {Size = 15, Center = true, Outline = true, Visible = false, ZIndex = 2, Font = 3}),
+        health_text = esp:draw("Text", {Size = 15, Center = true, Outline = true, Visible = false, ZIndex = 3, Font = 3}),
+        distance = esp:draw("Text", {Size = 15, Center = true, Outline = true, Visible = false, ZIndex = 2, Font = 3}),
+        weapon = esp:draw("Text", {Size = 15, Center = true, Outline = true, Visible = false, ZIndex = 2, Font = 3}),
         box_outline = esp:draw("Square", {Color = Color3_fromRGB(0,0,0), Thickness = 3, Visible = false, ZIndex = 0}),
         box = esp:draw("Square", {Thickness = 1, Visible = false, ZIndex = 1}),
         health_outline = esp:draw("Line", {Thickness = 3, Color = Color3_fromRGB(0,0,0), Visible = false, ZIndex = 0}),
@@ -175,14 +175,14 @@ function esp:update()
                 if boxPos then
                     local isTarget = esp.highlights.target.enabled and plr == esp.highlights.target.current
                     local targetCol = isTarget and esp.highlights.target.color
-                    local topOff, botOff = 0, 0
+                    local topOff, botOff = 3, 5
                     local h, mh = esp.get_health(plr)
                     local hPerc = math_clamp(h / mh, 0, 1)
 
                     if esp.settings.box.enabled then
                         local inset = 1
-                        objects.box.Position = boxPos + Vector2.new(inset, inset)
-                        objects.box.Size = boxSize - Vector2.new(inset * 2, inset * 2)
+                        objects.box.Position = boxPos - Vector2.new(inset, inset)
+                        objects.box.Size = boxSize + Vector2.new(inset * 2, inset * 2)
                         objects.box.Color = targetCol or esp.settings.box.color
                         objects.box.Visible = true
                         
@@ -253,7 +253,7 @@ function esp:update()
                     else objects.weapon.Visible = false end
 
                     if esp.settings.health_text.enabled then
-                        local hb_offset = objects.health_text.TextBounds.X * 2
+                        local hb_offset = objects.health_text.TextBounds.X / 2 + 3
                         if esp.settings.health_bar.enabled and esp.settings.health_bar.side == "left" then hb_offset = hb_offset + 5 end
                         objects.health_text.Text = tostring(math_floor(h))
                         objects.health_text.Color = targetCol or esp.settings.health_text.color
