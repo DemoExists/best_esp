@@ -253,8 +253,8 @@ function esp:update()
                     else objects.weapon.Visible = false end
 
                     if esp.settings.health_text.enabled then
-                        local hb_offset = (objects.health_text.TextBounds.X * 2) + 4
-                        if esp.settings.health_bar.enabled and esp.settings.health_bar.side == "left" then hb_offset = hb_offset - 5 end
+                        local hb_offset = (objects.health_text.TextBounds.X * 2) + 6
+                        if esp.settings.health_bar.enabled and esp.settings.health_bar.side == "left" then hb_offset = hb_offset + 5 end
                         objects.health_text.Text = tostring(math_floor(h))
                         objects.health_text.Color = targetCol or esp.settings.health_text.color
                         objects.health_text.Position = Vec2(boxPos.X - hb_offset, boxPos.Y + boxSize.Y - (hPerc * boxSize.Y))
