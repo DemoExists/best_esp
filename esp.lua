@@ -27,26 +27,26 @@ local esp = {
     drawings = {},
     connections = {},
     
-    enabled = false,
-    ai = false,
+    enabled = true,
+    ai = true,
     team_check = false,
-    use_display_names = false,
+    use_display_names = true,
 
     highlights = {
         target = {
-            enabled = false,
+            enabled = true,
             current = nil,
             color = Color3_fromRGB(255, 50, 50)
         }
     },
 
     settings = {
-        name = {enabled = false, color = Color3_fromRGB(255, 255, 255)},
-        box = {enabled = false, color = Color3_fromRGB(255, 255, 255)},
-        health_bar = {enabled = false, side = "left"},
-        health_text = {enabled = false, color = Color3_fromRGB(255, 255, 255)},
-        distance = {enabled = false, color = Color3_fromRGB(255, 255, 255)},
-        weapon = {enabled = false, color = Color3_fromRGB(255, 255, 255)}
+        name = {enabled = true, color = Color3_fromRGB(255, 255, 255)},
+        box = {enabled = true, color = Color3_fromRGB(255, 255, 255)},
+        health_bar = {enabled = true, side = "left"},
+        health_text = {enabled = true, color = Color3_fromRGB(255, 255, 255)},
+        distance = {enabled = true, color = Color3_fromRGB(255, 255, 255)},
+        weapon = {enabled = true, color = Color3_fromRGB(255, 255, 255)}
     }
 }
 
@@ -84,7 +84,7 @@ end
 
 function esp.check_team(v)
     local lp = Players.LocalPlayer
-    return lp and v.Team ~= lp.Team or 
+    return lp and v.Team ~= lp.Team
 end
 
 function esp.calculate_bounding_box(char)
