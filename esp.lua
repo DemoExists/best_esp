@@ -98,8 +98,8 @@ function esp.calculate_bounding_box(char)
 
     if not (top_vis or bot_vis) then return nil end
 
-    local height = math_abs(bottom.Y - top.Y, 11)
-    local width = math_max(height / 1.5, 6)
+    local height = math_max(math_abs(bottom.Y - top.Y), 18)
+    local width = math_max(height / 1.5, 12)
     local boxPos = Vec2(math_floor(top.X - width / 2), math_floor(top.Y))
     local boxSize = Vec2(math_ceil(width), math_ceil(height))
 
