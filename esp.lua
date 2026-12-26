@@ -180,8 +180,9 @@ function esp:update()
                     local hPerc = math_clamp(h / mh, 0, 1)
 
                     if esp.settings.box.enabled then
-                        objects.box.Position = boxPos
-                        objects.box.Size = boxSize
+                        local inset = 1
+                        objects.box.Position = boxPos + Vector2.new(inset, inset)
+                        objects.box.Size = boxSize - Vector2.new(inset * 2, inset * 2)
                         objects.box.Color = targetCol or esp.settings.box.color
                         objects.box.Visible = true
                         
