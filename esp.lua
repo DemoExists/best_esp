@@ -84,7 +84,7 @@ end
 
 function esp.check_team(v)
     local lp = Players.LocalPlayer
-    return lp and v.Team ~= lp.Team
+    return lp and v.Team ~= lp.Team or 
 end
 
 function esp.calculate_bounding_box(char)
@@ -135,11 +135,11 @@ end
 
 function esp:new_player(plr)
     local drawings = {
-        name = esp:draw("Text", {Size = 15, Center = true, Outline = true, Visible = false, ZIndex = 2, Font = 3}),
-        tool = esp:draw("Text", {Size = 15, Center = true, Outline = true, Visible = false, ZIndex = 2, Font = 3}),
-        health_text = esp:draw("Text", {Size = 15, Center = true, Outline = true, Visible = false, ZIndex = 3, Font = 3}),
-        distance = esp:draw("Text", {Size = 15, Center = true, Outline = true, Visible = false, ZIndex = 2, Font = 3}),
-        weapon = esp:draw("Text", {Size = 15, Center = true, Outline = true, Visible = false, ZIndex = 2, Font = 3}),
+        name = esp:draw("Text", {Size = 14, Center = true, Outline = true, Visible = false, ZIndex = 2}),
+        tool = esp:draw("Text", {Size = 14, Center = true, Outline = true, Visible = false, ZIndex = 2}),
+        health_text = esp:draw("Text", {Size = 14, Center = true, Outline = true, Visible = false, ZIndex = 3}),
+        distance = esp:draw("Text", {Size = 14, Center = true, Outline = true, Visible = false, ZIndex = 2}),
+        weapon = esp:draw("Text", {Size = 14, Center = true, Outline = true, Visible = false, ZIndex = 2}),
         box_outline = esp:draw("Square", {Color = Color3_fromRGB(0,0,0), Thickness = 3, Visible = false, ZIndex = 0}),
         box = esp:draw("Square", {Thickness = 1, Visible = false, ZIndex = 1}),
         health_outline = esp:draw("Line", {Thickness = 3, Color = Color3_fromRGB(0,0,0), Visible = false, ZIndex = 0}),
@@ -166,6 +166,10 @@ function esp:update()
             valid = esp.check_team(plr)
         end
 
+        if not plr:IsA("Player") and not esp.ai then
+            continue
+        end
+
         if valid then
             local root = char.PrimaryPart
             local _, onScreen = Camera:WorldToViewportPoint(root.Position)
@@ -175,14 +179,13 @@ function esp:update()
                 if boxPos then
                     local isTarget = esp.highlights.target.enabled and plr == esp.highlights.target.current
                     local targetCol = isTarget and esp.highlights.target.color
-                    local topOff, botOff = 3, 5
+                    local topOff, botOff = 0, 0
                     local h, mh = esp.get_health(plr)
                     local hPerc = math_clamp(h / mh, 0, 1)
 
                     if esp.settings.box.enabled then
-                        local inset = 1
-                        objects.box.Position = boxPos - Vector2.new(inset, inset)
-                        objects.box.Size = boxSize + Vector2.new(inset * 2, inset * 2)
+                        objects.box.Position = boxPos
+                        objects.box.Size = boxSize
                         objects.box.Color = targetCol or esp.settings.box.color
                         objects.box.Visible = true
                         
@@ -209,13 +212,13 @@ function esp:update()
                             objects.health_outline.From = Vec2(boxPos.X + boxSize.X + 5, boxPos.Y + boxSize.Y + 1)
                             objects.health_outline.To = Vec2(boxPos.X + boxSize.X + 5, boxPos.Y - 1)
                         elseif side == "top" then
-                            topOff = 8
+                            topOff = 5
                             objects.health.From = Vec2(boxPos.X, boxPos.Y - 5)
                             objects.health.To = Vec2(boxPos.X + (hPerc * boxSize.X), boxPos.Y - 5)
                             objects.health_outline.From = Vec2(boxPos.X - 1, boxPos.Y - 5)
                             objects.health_outline.To = Vec2(boxPos.X + boxSize.X + 1, boxPos.Y - 5)
                         elseif side == "bottom" then
-                            botOff = 8
+                            botOff = 5
                             objects.health.From = Vec2(boxPos.X, boxPos.Y + boxSize.Y + 5)
                             objects.health.To = Vec2(boxPos.X + (hPerc * boxSize.X), boxPos.Y + boxSize.Y + 5)
                             objects.health_outline.From = Vec2(boxPos.X - 1, boxPos.Y + boxSize.Y + 5)
@@ -253,11 +256,9 @@ function esp:update()
                     else objects.weapon.Visible = false end
 
                     if esp.settings.health_text.enabled then
-                        local hb_offset = objects.health_text.TextBounds.X / 2 + 3
-                        if esp.settings.health_bar.enabled and esp.settings.health_bar.side == "left" then hb_offset = hb_offset + 5 end
                         objects.health_text.Text = tostring(math_floor(h))
                         objects.health_text.Color = targetCol or esp.settings.health_text.color
-                        objects.health_text.Position = Vec2(boxPos.X - hb_offset, boxPos.Y + boxSize.Y - (hPerc * boxSize.Y))
+                        objects.health_text.Position = Vec2(boxPos.X - 25, boxPos.Y + boxSize.Y - (hPerc * boxSize.Y))
                         objects.health_text.Visible = true
                     else objects.health_text.Visible = false end
                     
