@@ -209,13 +209,13 @@ function esp:update()
                             objects.health_outline.From = Vec2(boxPos.X + boxSize.X + 5, boxPos.Y + boxSize.Y + 1)
                             objects.health_outline.To = Vec2(boxPos.X + boxSize.X + 5, boxPos.Y - 1)
                         elseif side == "top" then
-                            topOff = 5
+                            topOff = 8
                             objects.health.From = Vec2(boxPos.X, boxPos.Y - 5)
                             objects.health.To = Vec2(boxPos.X + (hPerc * boxSize.X), boxPos.Y - 5)
                             objects.health_outline.From = Vec2(boxPos.X - 1, boxPos.Y - 5)
                             objects.health_outline.To = Vec2(boxPos.X + boxSize.X + 1, boxPos.Y - 5)
                         elseif side == "bottom" then
-                            botOff = 5
+                            botOff = 8
                             objects.health.From = Vec2(boxPos.X, boxPos.Y + boxSize.Y + 5)
                             objects.health.To = Vec2(boxPos.X + (hPerc * boxSize.X), boxPos.Y + boxSize.Y + 5)
                             objects.health_outline.From = Vec2(boxPos.X - 1, boxPos.Y + boxSize.Y + 5)
