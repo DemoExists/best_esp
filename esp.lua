@@ -2,8 +2,24 @@ const Players = game:GetService("Players");
 const RunService = game:GetService("RunService");
 const Workspace = game:GetService("Workspace");
 
-const HEALTH_EMPTY = Color3.fromRGB(255, 0, 0);
-const HEALTH_FULL = Color3.fromRGB(0, 255, 0);
+const vector2_new = Vector2.new;
+const color_from_rgb = Color3.fromRGB;
+const math_floor = math.floor;
+const math_abs = math.abs;
+const math_max = math.max;
+const math_clamp = math.clamp;
+const math_ceil = math.ceil;
+const math_round = math.round;
+const os_clock = os.clock;
+const profile_begin = debug.profilebegin;
+const profile_end = debug.profileend;
+
+const PROFILE_LABEL = "ESP Update";
+const ESP_UPDATE_HZ = 60;
+const ESP_UPDATE_INTERVAL = 1 / ESP_UPDATE_HZ;
+const ESP_UPDATE_THRESHOLD = ESP_UPDATE_INTERVAL * 0.9;
+const HEALTH_EMPTY = color_from_rgb(255, 0, 0);
+const HEALTH_FULL = color_from_rgb(0, 255, 0);
 const HEAD_TOP_OFFSET = 1.2;
 const FOOT_BOTTOM_OFFSET = 2.5;
 const MIN_BOX_HEIGHT = 18;
@@ -27,20 +43,26 @@ const esp = {
     team_check = false,
     use_display_names = false,
     was_enabled = false,
+    profile = {
+        enabled = true,
+        updates = 0,
+        total = 0,
+        peak = 0
+    },
     highlights = {
         target = {
             enabled = false,
             current = nil,
-            color = Color3.fromRGB(255, 50, 50)
+            color = color_from_rgb(255, 50, 50)
         }
     },
     settings = {
-        name = {enabled = false, color = Color3.fromRGB(255, 255, 255)},
-        box = {enabled = false, color = Color3.fromRGB(255, 255, 255)},
+        name = {enabled = false, color = color_from_rgb(255, 255, 255)},
+        box = {enabled = false, color = color_from_rgb(255, 255, 255)},
         health_bar = {enabled = false, side = "left"},
-        health_text = {enabled = false, color = Color3.fromRGB(255, 255, 255)},
-        distance = {enabled = false, color = Color3.fromRGB(255, 255, 255)},
-        weapon = {enabled = false, color = Color3.fromRGB(255, 255, 255)}
+        health_text = {enabled = false, color = color_from_rgb(255, 255, 255)},
+        distance = {enabled = false, color = color_from_rgb(255, 255, 255)},
+        weapon = {enabled = false, color = color_from_rgb(255, 255, 255)}
     }
 };
 
@@ -210,10 +232,10 @@ const function calculate_bounding_box(camera, head_position, root_position, up_v
         return nil;
     end
 
-    const height = math.max(math.abs(bottom.Y - top.Y), MIN_BOX_HEIGHT);
-    const width = math.max(height / BOX_ASPECT_RATIO, MIN_BOX_WIDTH);
+    const height = math_max(math_abs(bottom.Y - top.Y), MIN_BOX_HEIGHT);
+    const width = math_max(height / BOX_ASPECT_RATIO, MIN_BOX_WIDTH);
 
-    return Vector2.new(math.floor(top.X - (width / 2)), math.floor(top.Y)), Vector2.new(math.ceil(width), math.ceil(height));
+    return vector2_new(math_floor(top.X - (width / 2)), math_floor(top.Y)), vector2_new(math_ceil(width), math_ceil(height));
 end
 
 const function text_properties(z_index)
@@ -233,7 +255,7 @@ const DRAWING_TEMPLATES = {
     distance = {"Text", text_properties(2)},
     weapon = {"Text", text_properties(2)},
     box_outline = {"Square", {
-        Color = Color3.fromRGB(0, 0, 0),
+        Color = color_from_rgb(0, 0, 0),
         Thickness = 3,
         Visible = false,
         ZIndex = 0
@@ -244,7 +266,7 @@ const DRAWING_TEMPLATES = {
         ZIndex = 1
     }},
     health_outline = {"Line", {
-        Color = Color3.fromRGB(0, 0, 0),
+        Color = color_from_rgb(0, 0, 0),
         Thickness = 3,
         Visible = false,
         ZIndex = 0
@@ -312,40 +334,40 @@ end
 
 const function layout_health_bar_left(position, size, health_percent)
     const x = position.X - HEALTH_BAR_GAP;
-    const from = Vector2.new(x, position.Y + size.Y);
-    const to = Vector2.new(x, position.Y + size.Y - (health_percent * size.Y));
-    const outline_from = Vector2.new(x, position.Y + size.Y + HEALTH_BAR_OUTLINE_PAD);
-    const outline_to = Vector2.new(x, position.Y - HEALTH_BAR_OUTLINE_PAD);
+    const from = vector2_new(x, position.Y + size.Y);
+    const to = vector2_new(x, position.Y + size.Y - (health_percent * size.Y));
+    const outline_from = vector2_new(x, position.Y + size.Y + HEALTH_BAR_OUTLINE_PAD);
+    const outline_to = vector2_new(x, position.Y - HEALTH_BAR_OUTLINE_PAD);
 
     return from, to, outline_from, outline_to, 0, 0;
 end
 
 const function layout_health_bar_right(position, size, health_percent)
     const x = position.X + size.X + HEALTH_BAR_GAP;
-    const from = Vector2.new(x, position.Y + size.Y);
-    const to = Vector2.new(x, position.Y + size.Y - (health_percent * size.Y));
-    const outline_from = Vector2.new(x, position.Y + size.Y + HEALTH_BAR_OUTLINE_PAD);
-    const outline_to = Vector2.new(x, position.Y - HEALTH_BAR_OUTLINE_PAD);
+    const from = vector2_new(x, position.Y + size.Y);
+    const to = vector2_new(x, position.Y + size.Y - (health_percent * size.Y));
+    const outline_from = vector2_new(x, position.Y + size.Y + HEALTH_BAR_OUTLINE_PAD);
+    const outline_to = vector2_new(x, position.Y - HEALTH_BAR_OUTLINE_PAD);
 
     return from, to, outline_from, outline_to, 0, 0;
 end
 
 const function layout_health_bar_top(position, size, health_percent)
     const y = position.Y - HEALTH_BAR_GAP;
-    const from = Vector2.new(position.X, y);
-    const to = Vector2.new(position.X + (health_percent * size.X), y);
-    const outline_from = Vector2.new(position.X - HEALTH_BAR_OUTLINE_PAD, y);
-    const outline_to = Vector2.new(position.X + size.X + HEALTH_BAR_OUTLINE_PAD, y);
+    const from = vector2_new(position.X, y);
+    const to = vector2_new(position.X + (health_percent * size.X), y);
+    const outline_from = vector2_new(position.X - HEALTH_BAR_OUTLINE_PAD, y);
+    const outline_to = vector2_new(position.X + size.X + HEALTH_BAR_OUTLINE_PAD, y);
 
     return from, to, outline_from, outline_to, HEALTH_BAR_GAP, 0;
 end
 
 const function layout_health_bar_bottom(position, size, health_percent)
     const y = position.Y + size.Y + HEALTH_BAR_GAP;
-    const from = Vector2.new(position.X, y);
-    const to = Vector2.new(position.X + (health_percent * size.X), y);
-    const outline_from = Vector2.new(position.X - HEALTH_BAR_OUTLINE_PAD, y);
-    const outline_to = Vector2.new(position.X + size.X + HEALTH_BAR_OUTLINE_PAD, y);
+    const from = vector2_new(position.X, y);
+    const to = vector2_new(position.X + (health_percent * size.X), y);
+    const outline_from = vector2_new(position.X - HEALTH_BAR_OUTLINE_PAD, y);
+    const outline_to = vector2_new(position.X + size.X + HEALTH_BAR_OUTLINE_PAD, y);
 
     return from, to, outline_from, outline_to, 0, HEALTH_BAR_GAP;
 end
@@ -418,7 +440,7 @@ const function draw_name(entity, drawings, state, frame, target_color, center_x,
 
     apply(drawings.name, "Text", display_name);
     apply(drawings.name, "Color", target_color or name_setting.color);
-    apply(drawings.name, "Position", Vector2.new(center_x, position.Y - NAME_VERTICAL_GAP - top_offset));
+    apply(drawings.name, "Position", vector2_new(center_x, position.Y - NAME_VERTICAL_GAP - top_offset));
 end
 
 const function draw_distance(drawings, state, frame, target_color, center_x, position, size, bottom_offset)
@@ -431,7 +453,7 @@ const function draw_distance(drawings, state, frame, target_color, center_x, pos
         return bottom_offset;
     end
 
-    const distance = math.round((state.root.Position - frame.camera_position).Magnitude / DISTANCE_SCALE);
+    const distance = math_round((state.root.Position - frame.camera_position).Magnitude / DISTANCE_SCALE);
 
     if state.distance ~= distance then
         state.distance = distance;
@@ -440,7 +462,7 @@ const function draw_distance(drawings, state, frame, target_color, center_x, pos
 
     apply(drawings.distance, "Text", state.distance_text);
     apply(drawings.distance, "Color", target_color or distance_setting.color);
-    apply(drawings.distance, "Position", Vector2.new(center_x, position.Y + size.Y + bottom_offset));
+    apply(drawings.distance, "Position", vector2_new(center_x, position.Y + size.Y + bottom_offset));
 
     return bottom_offset + BAR_LINE_SPACING;
 end
@@ -463,7 +485,7 @@ const function draw_weapon(drawings, state, frame, target_color, center_x, posit
 
     apply(drawings.weapon, "Text", label);
     apply(drawings.weapon, "Color", target_color or weapon_setting.color);
-    apply(drawings.weapon, "Position", Vector2.new(center_x, position.Y + size.Y + bottom_offset));
+    apply(drawings.weapon, "Position", vector2_new(center_x, position.Y + size.Y + bottom_offset));
 end
 
 const function draw_health_text(drawings, state, frame, target_color, health_percent, position, size)
@@ -476,7 +498,7 @@ const function draw_health_text(drawings, state, frame, target_color, health_per
         return;
     end
 
-    const health_value = math.floor(state.humanoid.Health);
+    const health_value = math_floor(state.humanoid.Health);
 
     if state.health_value ~= health_value then
         state.health_value = health_value;
@@ -485,7 +507,7 @@ const function draw_health_text(drawings, state, frame, target_color, health_per
 
     apply(drawings.health_text, "Text", state.health_text);
     apply(drawings.health_text, "Color", target_color or health_text_setting.color);
-    apply(drawings.health_text, "Position", Vector2.new(position.X - HEALTH_TEXT_X_OFFSET, position.Y + size.Y - (health_percent * size.Y)));
+    apply(drawings.health_text, "Position", vector2_new(position.X - HEALTH_TEXT_X_OFFSET, position.Y + size.Y - (health_percent * size.Y)));
 end
 
 const function entity_is_visible(entity, state, frame)
@@ -528,7 +550,7 @@ const function update_entity(entity, drawings, state, frame)
     const is_target = target_highlight.enabled and entity == target_highlight.current;
     const target_color = is_target and target_highlight.color or nil;
     const humanoid = state.humanoid;
-    const health_percent = math.clamp(humanoid.Health / humanoid.MaxHealth, 0, 1);
+    const health_percent = math_clamp(humanoid.Health / humanoid.MaxHealth, 0, 1);
     const top_offset, health_bottom_offset = draw_health_bar(drawings, state, frame, health_percent, position, size);
     const center_x = position.X + (size.X / 2);
     const bottom_offset = draw_distance(drawings, state, frame, target_color, center_x, position, size, health_bottom_offset);
@@ -566,7 +588,7 @@ const function hide_all_entities()
     end
 end
 
-function esp:update()
+const function run_update()
     if not esp.enabled then
         if esp.was_enabled then
             hide_all_entities();
@@ -587,6 +609,58 @@ function esp:update()
     for entity, drawings in pairs(esp.players) do
         update_entity(entity, drawings, esp.states[entity], frame);
     end
+end
+
+function esp:update()
+    const profile = esp.profile;
+
+    if not profile.enabled then
+        run_update();
+        return;
+    end
+
+    const started = os_clock();
+
+    profile_begin(PROFILE_LABEL);
+    run_update();
+    profile_end();
+
+    const elapsed = os_clock() - started;
+
+    profile.updates = profile.updates + 1;
+    profile.total = profile.total + elapsed;
+
+    if elapsed > profile.peak then
+        profile.peak = elapsed;
+    end
+end
+
+function esp:reset_profile()
+    const profile = self.profile;
+
+    profile.updates = 0;
+    profile.total = 0;
+    profile.peak = 0;
+end
+
+function esp:print_profile()
+    const profile = self.profile;
+    const average = profile.updates > 0 and (profile.total / profile.updates) or 0;
+
+    print(string.format("esp update: avg %.3f ms | peak %.3f ms | total %.3f ms | updates %d", average * 1000, profile.peak * 1000, profile.total * 1000, profile.updates));
+end
+
+local render_accumulator = 0;
+
+const function on_render_step(delta_time)
+    render_accumulator = render_accumulator + delta_time;
+
+    if render_accumulator < ESP_UPDATE_THRESHOLD then
+        return;
+    end
+
+    render_accumulator = math_clamp(render_accumulator - ESP_UPDATE_INTERVAL, 0, ESP_UPDATE_INTERVAL);
+    esp:update();
 end
 
 function esp:unload()
@@ -628,8 +702,8 @@ esp.connections.removed = Players.PlayerRemoving:Connect(function(player)
     remove_entity(player);
 end);
 
-esp.connections.render = RunService.RenderStepped:Connect(function()
-    esp:update();
+esp.connections.render = RunService.RenderStepped:Connect(function(delta_time)
+    on_render_step(delta_time);
 end);
 
 getgenv().esp = esp;
