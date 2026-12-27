@@ -27,26 +27,26 @@ local esp = {
     drawings = {},
     connections = {},
     
-    enabled = true,
-    ai = true,
+    enabled = false,
+    ai = false,
     team_check = false,
-    use_display_names = true,
+    use_display_names = false,
 
     highlights = {
         target = {
-            enabled = true,
+            enabled = false,
             current = nil,
             color = Color3_fromRGB(255, 50, 50)
         }
     },
 
     settings = {
-        name = {enabled = true, color = Color3_fromRGB(255, 255, 255)},
-        box = {enabled = true, color = Color3_fromRGB(255, 255, 255)},
-        health_bar = {enabled = true, side = "left"},
-        health_text = {enabled = true, color = Color3_fromRGB(255, 255, 255)},
-        distance = {enabled = true, color = Color3_fromRGB(255, 255, 255)},
-        weapon = {enabled = true, color = Color3_fromRGB(255, 255, 255)}
+        name = {enabled = false, color = Color3_fromRGB(255, 255, 255)},
+        box = {enabled = false, color = Color3_fromRGB(255, 255, 255)},
+        health_bar = {enabled = false, side = "left"},
+        health_text = {enabled = false, color = Color3_fromRGB(255, 255, 255)},
+        distance = {enabled = false, color = Color3_fromRGB(255, 255, 255)},
+        weapon = {enabled = false, color = Color3_fromRGB(255, 255, 255)}
     }
 }
 
