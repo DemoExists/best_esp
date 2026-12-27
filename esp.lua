@@ -233,7 +233,7 @@ function esp:update()
                     end
 
                     if esp.settings.name.enabled then
-                        objects.name.Text = (esp.use_display_names and plr.DisplayName) or plr.Name
+                        objects.name.Text = (esp.use_display_names and plr:IsA("Player") and plr.DisplayName) or plr.Name
                         objects.name.Color = targetCol or esp.settings.name.color
                         objects.name.Position = Vec2(boxPos.X + boxSize.X / 2, boxPos.Y - 18 - topOff)
                         objects.name.Visible = true
