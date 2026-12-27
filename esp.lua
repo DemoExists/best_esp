@@ -28,9 +28,9 @@ local esp = {
     connections = {},
     
     enabled = false,
-    ai = true,
+    ai = false,
     team_check = false,
-    use_display_names = true,
+    use_display_names = false,
 
     highlights = {
         target = {
