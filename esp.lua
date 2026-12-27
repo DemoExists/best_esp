@@ -6,6 +6,7 @@ const PROFILE_LABEL = "ESP Update";
 const ESP_UPDATE_HZ = 60;
 const ESP_UPDATE_INTERVAL = 1 / ESP_UPDATE_HZ;
 const ESP_UPDATE_THRESHOLD = ESP_UPDATE_INTERVAL * 0.9;
+const ESP_AI_UPDATE_STRIDE = 3;
 const HEALTH_EMPTY = Color3.fromRGB(255, 0, 0);
 const HEALTH_FULL = Color3.fromRGB(0, 255, 0);
 const HEAD_TOP_OFFSET = 1.2;
@@ -23,7 +24,6 @@ const DEFAULT_WEAPON_LABEL = "Hands";
 
 const esp = {
     players = {},
-    drawings = {},
     connections = {},
     states = {},
     enabled = false,
@@ -55,6 +55,9 @@ const esp = {
 };
 
 const property_cache = setmetatable({}, {__mode = "k"});
+
+local render_accumulator = 0;
+local update_counter = 0;
 
 const function disconnect_connections(connections)
     for _, connection in pairs(connections) do
@@ -183,7 +186,6 @@ const function remove_entity(entity)
     end
 
     for _, drawing in pairs(drawings) do
-        esp.drawings[drawing] = nil;
         destroy_render_object(drawing);
     end
 
@@ -207,8 +209,13 @@ const function track_entity(entity, state)
     const destroying = entity.Destroying:Connect(function()
         remove_entity(entity);
     end);
+    const ancestry_changed = entity.AncestryChanged:Connect(function()
+        if not entity:IsDescendantOf(Workspace) then
+            remove_entity(entity);
+        end
+    end);
 
-    state.entity_connections = {destroying};
+    state.entity_connections = {destroying, ancestry_changed};
     bind_character(state, entity);
 end
 
@@ -273,7 +280,6 @@ function esp:draw(object_type, properties)
         drawing[property] = value;
     end
 
-    esp.drawings[drawing] = drawing;
     return drawing;
 end
 
@@ -312,12 +318,31 @@ function esp:new_player(entity)
         return;
     end
 
+    if not entity:IsA("Player") and not entity:IsA("Model") then
+        return;
+    end
+
     const drawings = create_drawings();
     const state = create_state(entity);
 
     esp.players[entity] = drawings;
     esp.states[entity] = state;
     track_entity(entity, state);
+end
+
+function esp.get_tool(entity)
+    const state = esp.states[entity];
+    const tool = state and state.tool;
+
+    if tool then
+        return tool.Name;
+    end
+
+    return DEFAULT_WEAPON_LABEL;
+end
+
+function esp:remove_entity(entity)
+    remove_entity(entity);
 end
 
 const function layout_health_bar_left(position, size, health_percent)
@@ -455,7 +480,7 @@ const function draw_distance(drawings, state, frame, target_color, center_x, pos
     return bottom_offset + BAR_LINE_SPACING;
 end
 
-const function draw_weapon(drawings, state, frame, target_color, center_x, position, size, bottom_offset)
+const function draw_weapon(entity, drawings, state, frame, target_color, center_x, position, size, bottom_offset)
     const weapon_setting = frame.settings.weapon;
     const enabled = weapon_setting.enabled;
 
@@ -468,7 +493,7 @@ const function draw_weapon(drawings, state, frame, target_color, center_x, posit
     local label = "";
 
     if state.is_player then
-        label = state.tool and state.tool.Name or DEFAULT_WEAPON_LABEL;
+        label = esp.get_tool(entity) or "";
     end
 
     apply(drawings.weapon, "Text", label);
@@ -521,6 +546,10 @@ const function update_entity(entity, drawings, state, frame)
         return;
     end
 
+    if not state.is_player and frame.ai_enabled and not frame.update_ai then
+        return;
+    end
+
     if not entity_is_visible(entity, state, frame) then
         hide_entity(state, drawings);
         return;
@@ -547,11 +576,11 @@ const function update_entity(entity, drawings, state, frame)
 
     draw_box(drawings, frame, target_color, position, size);
     draw_name(entity, drawings, state, frame, target_color, center_x, position, top_offset);
-    draw_weapon(drawings, state, frame, target_color, center_x, position, size, bottom_offset);
+    draw_weapon(entity, drawings, state, frame, target_color, center_x, position, size, bottom_offset);
     draw_health_text(drawings, state, frame, target_color, health_percent, position, size);
 end
 
-const function create_frame_context()
+const function create_frame_context(update_index)
     const camera = Workspace.CurrentCamera;
 
     if not camera then
@@ -566,7 +595,8 @@ const function create_frame_context()
         target_highlight = esp.highlights.target,
         team_check = esp.team_check,
         ai_enabled = esp.ai,
-        display_names = esp.use_display_names
+        display_names = esp.use_display_names,
+        update_ai = (update_index % ESP_AI_UPDATE_STRIDE) == 0
     };
 end
 
@@ -586,7 +616,9 @@ const function run_update()
         return;
     end
 
-    const frame = create_frame_context();
+    update_counter = update_counter + 1;
+
+    const frame = create_frame_context(update_counter);
 
     if not frame then
         return;
@@ -638,8 +670,6 @@ function esp:print_profile()
     print(string.format("esp update: avg %.3f ms | peak %.3f ms | total %.3f ms | updates %d", average * 1000, profile.peak * 1000, profile.total * 1000, profile.updates));
 end
 
-local render_accumulator = 0;
-
 const function on_render_step(delta_time)
     render_accumulator = render_accumulator + delta_time;
 
@@ -664,11 +694,12 @@ function esp:unload()
 
     table.clear(self.states);
 
-    for _, drawing in pairs(self.drawings) do
-        destroy_render_object(drawing);
+    for _, drawings in pairs(self.players) do
+        for _, drawing in pairs(drawings) do
+            destroy_render_object(drawing);
+        end
     end
 
-    table.clear(self.drawings);
     table.clear(self.players);
     table.clear(self);
     getgenv().esp = nil;
