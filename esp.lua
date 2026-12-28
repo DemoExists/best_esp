@@ -379,12 +379,9 @@ function esp:update()
                 if esp.settings.weapon.enabled then
                     local text = ""
                     if is_player then
-                        if time >= state.tool_at then
-                            local tool = char:FindFirstChildOfClass("Tool")
-                            state.tool = tool and tool.Name or "Hands"
-                            state.tool_at = time + 0.25
-                        end
-                        text = state.tool or "Hands"
+                        text = esp,get_tool(plr)
+                    else
+                        text = ""
                     end
                     local col = targetCol or esp.settings.weapon.color
                     local pos = Vec2(boxPos.X + boxSize.X / 2, boxPos.Y + boxSize.Y + botOff)
