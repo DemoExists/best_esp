@@ -29,8 +29,8 @@ local esp = {
     drawings = {},
     connections = {},
 
-    enabled = false,
-    ai = false,
+    enabled = true,
+    ai = true,
     team_check = false,
     use_display_names = false,
 
@@ -43,12 +43,12 @@ local esp = {
     },
 
     settings = {
-        name = {enabled = false, color = Color3_fromRGB(255, 255, 255)},
+        name = {enabled = true, color = Color3_fromRGB(255, 255, 255)},
         box = {enabled = false, color = Color3_fromRGB(255, 255, 255)},
-        health_bar = {enabled = false, side = "left"},
+        health_bar = {enabled = true, side = "left"},
         health_text = {enabled = false, color = Color3_fromRGB(255, 255, 255)},
-        distance = {enabled = false, color = Color3_fromRGB(255, 255, 255)},
-        weapon = {enabled = false, color = Color3_fromRGB(255, 255, 255)}
+        distance = {enabled = true, color = Color3_fromRGB(255, 255, 255)},
+        weapon = {enabled = true, color = Color3_fromRGB(255, 255, 255)}
     }
 }
 
@@ -143,11 +143,11 @@ end
 function esp:new_player(plr)
     if esp.players[plr] then return end
     local drawings = {
-        name = esp:draw("Text", {Size = 15, Font = 3, Center = true, Outline = true, Visible = false, ZIndex = 2}),
-        tool = esp:draw("Text", {Size = 15, Font = 3, Center = true, Outline = true, Visible = false, ZIndex = 2}),
-        health_text = esp:draw("Text", Font = 3, {Size = 15, Center = true, Outline = true, Visible = false, ZIndex = 3}),
-        distance = esp:draw("Text", {Size = 15, Font = 3, Center = true, Outline = true, Visible = false, ZIndex = 2}),
-        weapon = esp:draw("Text", {Size = 15, Font = 3, Center = true, Outline = true, Visible = false, ZIndex = 2}),
+        name = esp:draw("Text", {Size = 14, Center = true, Outline = true, Visible = false, ZIndex = 2}),
+        tool = esp:draw("Text", {Size = 14, Center = true, Outline = true, Visible = false, ZIndex = 2}),
+        health_text = esp:draw("Text", {Size = 14, Center = true, Outline = true, Visible = false, ZIndex = 3}),
+        distance = esp:draw("Text", {Size = 14, Center = true, Outline = true, Visible = false, ZIndex = 2}),
+        weapon = esp:draw("Text", {Size = 14, Center = true, Outline = true, Visible = false, ZIndex = 2}),
         box_outline = esp:draw("Square", {Color = Color3_fromRGB(0,0,0), Thickness = 3, Visible = false, ZIndex = 0}),
         box = esp:draw("Square", {Thickness = 1, Visible = false, ZIndex = 1}),
         health_outline = esp:draw("Line", {Thickness = 3, Color = Color3_fromRGB(0,0,0), Visible = false, ZIndex = 0}),
@@ -379,9 +379,12 @@ function esp:update()
                 if esp.settings.weapon.enabled then
                     local text = ""
                     if is_player then
-                        text = esp,get_tool(plr)
-                    else
-                        text = ""
+                        if time >= state.tool_at then
+                            local tool = char:FindFirstChildOfClass("Tool")
+                            state.tool = tool and tool.Name or "Hands"
+                            state.tool_at = time + 0.25
+                        end
+                        text = state.tool or "Hands"
                     end
                     local col = targetCol or esp.settings.weapon.color
                     local pos = Vec2(boxPos.X + boxSize.X / 2, boxPos.Y + boxSize.Y + botOff)
@@ -430,35 +433,6 @@ esp.connections.removed = Players.PlayerRemoving:Connect(function(p)
     end
     cache[p] = nil
 end)
-
-local ai_zone = Workspace:FindFirstChild("AiZones")
-if ai_zone then
-    esp.connections.ai_added = ai_zone.DescendantAdded:Connect(function(v)
-        if not esp.ai then return end
-        local model
-        if v:IsA("Model") then
-            model = v
-        elseif v:IsA("Humanoid") or v.Name == "Head" or v.Name == "HumanoidRootPart" then
-            model = v.Parent
-        end
-        if not model or not model:IsA("Model") or esp.players[model] then return end
-        local hum = model:FindFirstChildOfClass("Humanoid")
-        if hum and hum.Health > 0 and model:FindFirstChild("Head") and (model:FindFirstChild("HumanoidRootPart") or model.PrimaryPart) then
-            esp:new_player(model)
-        end
-    end)
-
-    esp.connections.ai_removed = ai_zone.DescendantRemoving:Connect(function(v)
-        if v:IsA("Model") and esp.players[v] then
-            for _, obj in pairs(esp.players[v]) do
-                esp.drawings[obj] = nil
-                obj:Remove()
-            end
-            esp.players[v] = nil
-            cache[v] = nil
-        end
-    end)
-end
 
 local last = 0
 esp.connections.render = RunService.RenderStepped:Connect(function()
