@@ -29,8 +29,8 @@ local esp = {
     drawings = {},
     connections = {},
 
-    enabled = true,
-    ai = true,
+    enabled = false,
+    ai = false,
     team_check = false,
     use_display_names = false,
 
@@ -43,12 +43,12 @@ local esp = {
     },
 
     settings = {
-        name = {enabled = true, color = Color3_fromRGB(255, 255, 255)},
+        name = {enabled = false, color = Color3_fromRGB(255, 255, 255)},
         box = {enabled = false, color = Color3_fromRGB(255, 255, 255)},
-        health_bar = {enabled = true, side = "left"},
+        health_bar = {enabled = false, side = "left"},
         health_text = {enabled = false, color = Color3_fromRGB(255, 255, 255)},
-        distance = {enabled = true, color = Color3_fromRGB(255, 255, 255)},
-        weapon = {enabled = true, color = Color3_fromRGB(255, 255, 255)}
+        distance = {enabled = false, color = Color3_fromRGB(255, 255, 255)},
+        weapon = {enabled = false, color = Color3_fromRGB(255, 255, 255)}
     }
 }
 
@@ -143,11 +143,11 @@ end
 function esp:new_player(plr)
     if esp.players[plr] then return end
     local drawings = {
-        name = esp:draw("Text", {Size = 14, Center = true, Outline = true, Visible = false, ZIndex = 2}),
-        tool = esp:draw("Text", {Size = 14, Center = true, Outline = true, Visible = false, ZIndex = 2}),
-        health_text = esp:draw("Text", {Size = 14, Center = true, Outline = true, Visible = false, ZIndex = 3}),
-        distance = esp:draw("Text", {Size = 14, Center = true, Outline = true, Visible = false, ZIndex = 2}),
-        weapon = esp:draw("Text", {Size = 14, Center = true, Outline = true, Visible = false, ZIndex = 2}),
+        name = esp:draw("Text", {Size = 15, Font = 3, Center = true, Outline = true, Visible = false, ZIndex = 2}),
+        tool = esp:draw("Text", {Size = 15, Font = 3, Center = true, Outline = true, Visible = false, ZIndex = 2}),
+        health_text = esp:draw("Text", Font = 3, {Size = 15, Center = true, Outline = true, Visible = false, ZIndex = 3}),
+        distance = esp:draw("Text", {Size = 15, Font = 3, Center = true, Outline = true, Visible = false, ZIndex = 2}),
+        weapon = esp:draw("Text", {Size = 15, Font = 3, Center = true, Outline = true, Visible = false, ZIndex = 2}),
         box_outline = esp:draw("Square", {Color = Color3_fromRGB(0,0,0), Thickness = 3, Visible = false, ZIndex = 0}),
         box = esp:draw("Square", {Thickness = 1, Visible = false, ZIndex = 1}),
         health_outline = esp:draw("Line", {Thickness = 3, Color = Color3_fromRGB(0,0,0), Visible = false, ZIndex = 0}),
