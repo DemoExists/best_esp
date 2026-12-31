@@ -183,6 +183,7 @@ function esp:update()
         end
 
         local valid = current_valid or (esp.dormant and not char and snapshot ~= nil)
+        local transparency = current_valid and 1 or 0.5
 
         if valid and esp.team_check then
             valid = esp.check_team(plr)
@@ -193,6 +194,9 @@ function esp:update()
         end
 
         if valid then
+            for _, obj in pairs(objects) do
+                obj.Transparency = transparency
+            end
             local rootPos = snapshot.root_position
             local _, onScreen = Camera:WorldToViewportPoint(rootPos)
 
