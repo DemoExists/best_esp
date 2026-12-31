@@ -182,7 +182,12 @@ function esp:update()
             esp.last_seen[plr] = snapshot
         end
 
-        local valid = current_valid or (esp.dormant and not char and snapshot ~= nil)
+        local is_dormant = (esp.dormant and not char and snapshot ~= nil)
+        local valid = current_valid or is_dormant
+
+        for _,v in pairs(objects) do
+            obj.Transparency = (is_dormant and 0.3) or 1 
+        end
 
         if valid and esp.team_check then
             valid = esp.check_team(plr)
