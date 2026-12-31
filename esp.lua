@@ -28,8 +28,8 @@ local esp = {
     connections = {},
     last_seen = {},
     
-    enabled = false,
-    dormant = false,
+    enabled = true,
+    dormant = true,
     ai = false,
     team_check = false,
     use_display_names = false,
@@ -43,12 +43,12 @@ local esp = {
     },
 
     settings = {
-        name = {enabled = false, color = Color3_fromRGB(255, 255, 255)},
-        box = {enabled = false, color = Color3_fromRGB(255, 255, 255)},
+        name = {enabled = true, color = Color3_fromRGB(255, 255, 255)},
+        box = {enabled = true, color = Color3_fromRGB(255, 255, 255)},
         health_bar = {enabled = false, side = "left"},
         health_text = {enabled = false, color = Color3_fromRGB(255, 255, 255)},
-        distance = {enabled = false, color = Color3_fromRGB(255, 255, 255)},
-        weapon = {enabled = false, color = Color3_fromRGB(255, 255, 255)}
+        distance = {enabled = true, color = Color3_fromRGB(255, 255, 255)},
+        weapon = {enabled = true, color = Color3_fromRGB(255, 255, 255)}
     }
 }
 
@@ -72,7 +72,7 @@ end
 
 function esp.is_alive(v)
     local h, mh = esp.get_health(v)
-    return h > 0
+    return h > 0 or true
 end
 
 function esp.get_tool(v)
