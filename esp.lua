@@ -28,8 +28,8 @@ local esp = {
     connections = {},
     last_seen = {},
     
-    enabled = false,
-    dormant = false,
+    enabled = true,
+    dormant = true,
     ai = false,
     team_check = false,
     use_display_names = false,
@@ -43,12 +43,12 @@ local esp = {
     },
 
     settings = {
-        name = {enabled = false, color = Color3_fromRGB(255, 255, 255)},
-        box = {enabled = false, color = Color3_fromRGB(255, 255, 255)},
+        name = {enabled = true, color = Color3_fromRGB(255, 255, 255)},
+        box = {enabled = true, color = Color3_fromRGB(255, 255, 255)},
         health_bar = {enabled = false, side = "left"},
         health_text = {enabled = false, color = Color3_fromRGB(255, 255, 255)},
-        distance = {enabled = false, color = Color3_fromRGB(255, 255, 255)},
-        weapon = {enabled = false, color = Color3_fromRGB(255, 255, 255)}
+        distance = {enabled = true, color = Color3_fromRGB(255, 255, 255)},
+        weapon = {enabled = true, color = Color3_fromRGB(255, 255, 255)}
     }
 }
 
@@ -167,40 +167,39 @@ function esp:update()
     for plr, objects in pairs(esp.players) do
         local char = esp.get_character(plr)
         local is_player = plr:IsA("Player")
-        local current_valid = char and esp.is_alive(plr)
         local snapshot = esp.last_seen[plr]
+
+        local current_valid = char ~= nil
 
         if current_valid then
             local root = char.PrimaryPart
-            local head = char.Head
-            local h, mh = esp.get_health(plr)
-
-            snapshot = {
-                root_position = root.Position,
-                head_position = head.Position,
-                up_vector = root.CFrame.UpVector,
-                health = h,
-                max_health = mh,
-                tool = is_player and esp.get_tool(plr) or "",
-            }
-
-            esp.last_seen[plr] = snapshot
+            local head = char:FindFirstChild("Head")
+        
+            if root and head then
+                local h, mh = esp.get_health(plr)
+            
+                snapshot = {
+                    root_position = root.Position,
+                    head_position = head.Position,
+                    up_vector = root.CFrame.UpVector,
+                    health = h,
+                    max_health = mh,
+                    tool = is_player and esp.get_tool(plr) or ""
+                }
+            
+                esp.last_seen[plr] = snapshot
+            else
+                current_valid = false
+            end
         end
 
-        local is_dormant = not current_valid and esp.dormant and snapshot ~= nil
+        local is_dormant = esp.dormant and not current_valid and snapshot ~= nil
         local valid = current_valid or is_dormant
+
         local transparency = is_dormant and 0.5 or 1
 
         for _, obj in pairs(objects) do
             obj.Transparency = transparency
-        end
-        
-        if valid and esp.team_check then
-            valid = esp.check_team(plr)
-        end
-
-        if not is_player and not esp.ai then
-            continue
         end
 
         if valid then
@@ -321,57 +320,3 @@ esp.connections.render = RunService.RenderStepped:Connect(function()
 end)
 
 getgenv().esp = esp
-
-
-----// Game Integration
---local plr_handler_module = require(game:GetService("ReplicatedStorage").Game.Bodies)
---
---esp.get_character = function(v)
---    if not v then return nil end
---
---    if not v:IsA("Player") then
---        return v
---    end
---
---    if v == Players.LocalPlayer then
---        return v.Character
---    end
---
---    local char = plr_handler_module.puppet(v.UserId)
---
---    if char then
---        if plr_handler_module.hidden(char) then
---            return nil
---        end
---    else
---        char = plr_handler_module.of(v)
---    end
---
---    if not char then return nil end
---
---    local root = plr_handler_module.root(char)
---
---    if not root or not root:IsA("BasePart") then
---        return nil
---    end
---
---    pcall(function()
---        char.PrimaryPart = root
---    end)
---
---    if not char:FindFirstChild("Head") or not char.PrimaryPart then
---        return nil
---    end
---
---    return char
---end
---
---esp.get_health = function(v, gun_damage)
---    if not health_tracker[v] then
---        health_tracker[v] = starting_hp
---    end
---
---    health_tracker[v] = math.max(0, health_tracker[v] - (gun_damage or 0))
---
---    return health_tracker[v]
---end
