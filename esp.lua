@@ -186,7 +186,7 @@ function esp:update()
         local valid = current_valid or is_dormant
 
         for _,v in pairs(objects) do
-            obj.Transparency = (is_dormant and 0.3) or 1 
+            obj.Transparency = (is_dormant and 0.2) or 1 
         end
 
         if valid and esp.team_check then
