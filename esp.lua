@@ -206,7 +206,7 @@ function esp:update()
             local rootPos = snapshot.root_position
             local _, onScreen = Camera:WorldToViewportPoint(rootPos)
 
-            if onScreen then
+            if onScreen or is_dormant then
                 local boxPos, boxSize = esp.calculate_bounding_box(snapshot)
                 if boxPos then
                     local isTarget = esp.highlights.target.enabled and plr == esp.highlights.target.current
@@ -320,3 +320,57 @@ esp.connections.render = RunService.RenderStepped:Connect(function()
 end)
 
 getgenv().esp = esp
+
+
+----// Game Integration
+--local plr_handler_module = require(game:GetService("ReplicatedStorage").Game.Bodies)
+--
+--esp.get_character = function(v)
+--    if not v then return nil end
+--
+--    if not v:IsA("Player") then
+--        return v
+--    end
+--
+--    if v == Players.LocalPlayer then
+--        return v.Character
+--    end
+--
+--    local char = plr_handler_module.puppet(v.UserId)
+--
+--    if char then
+--        if plr_handler_module.hidden(char) then
+--            return nil
+--        end
+--    else
+--        char = plr_handler_module.of(v)
+--    end
+--
+--    if not char then return nil end
+--
+--    local root = plr_handler_module.root(char)
+--
+--    if not root or not root:IsA("BasePart") then
+--        return nil
+--    end
+--
+--    pcall(function()
+--        char.PrimaryPart = root
+--    end)
+--
+--    if not char:FindFirstChild("Head") or not char.PrimaryPart then
+--        return nil
+--    end
+--
+--    return char
+--end
+--
+--esp.get_health = function(v, gun_damage)
+--    if not health_tracker[v] then
+--        health_tracker[v] = starting_hp
+--    end
+--
+--    health_tracker[v] = math.max(0, health_tracker[v] - (gun_damage or 0))
+--
+--    return health_tracker[v]
+--end
