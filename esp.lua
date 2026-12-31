@@ -185,7 +185,7 @@ function esp:update()
         local is_dormant = (esp.dormant and not char and snapshot ~= nil)
         local valid = current_valid or is_dormant
 
-        for _,v in pairs(objects) do
+        for _, obj in pairs(objects) do
             obj.Transparency = (is_dormant and 0.2) or 1 
         end
 
