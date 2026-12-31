@@ -176,14 +176,22 @@ function esp:update()
                 up_vector = root.CFrame.UpVector,
                 health = h,
                 max_health = mh,
-                tool = is_player and esp.get_tool(plr) or ""
+                tool = is_player and esp.get_tool(plr) or "",
+                last_update = os.clock()
             }
 
             esp.last_seen[plr] = snapshot
         end
 
-        local valid = current_valid or (esp.dormant and not char and snapshot ~= nil)
-        local transparency = current_valid and 1 or 0.5
+        local dormant_time = snapshot and (os.clock() - snapshot.last_update) or 0
+        local is_dormant = not current_valid and esp.dormant and snapshot ~= nil and dormant_time <=  math.huge
+
+        local valid = current_valid or is_dormant
+        local transparency = is_dormant and 0.5 or 1
+
+        for _, obj in pairs(objects) do
+            obj.Transparency = transparency
+        end
 
         if valid and esp.team_check then
             valid = esp.check_team(plr)
@@ -194,9 +202,6 @@ function esp:update()
         end
 
         if valid then
-            for _, obj in pairs(objects) do
-                obj.Transparency = transparency
-            end
             local rootPos = snapshot.root_position
             local _, onScreen = Camera:WorldToViewportPoint(rootPos)
 
@@ -314,3 +319,57 @@ esp.connections.render = RunService.RenderStepped:Connect(function()
 end)
 
 getgenv().esp = esp
+
+
+--// Game Integration
+local plr_handler_module = require(game:GetService("ReplicatedStorage").Game.Bodies)
+
+esp.get_character = function(v)
+    if not v then return nil end
+
+    if not v:IsA("Player") then
+        return v
+    end
+
+    if v == Players.LocalPlayer then
+        return v.Character
+    end
+
+    local char = plr_handler_module.puppet(v.UserId)
+
+    if char then
+        if plr_handler_module.hidden(char) then
+            return nil
+        end
+    else
+        char = plr_handler_module.of(v)
+    end
+
+    if not char then return nil end
+
+    local root = plr_handler_module.root(char)
+
+    if not root or not root:IsA("BasePart") then
+        return nil
+    end
+
+    pcall(function()
+        char.PrimaryPart = root
+    end)
+
+    if not char:FindFirstChild("Head") or not char.PrimaryPart then
+        return nil
+    end
+
+    return char
+end
+
+esp.get_health = function(v, gun_damage)
+    if not health_tracker[v] then
+        health_tracker[v] = starting_hp
+    end
+
+    health_tracker[v] = math.max(0, health_tracker[v] - (gun_damage or 0))
+
+    return health_tracker[v]
+end
