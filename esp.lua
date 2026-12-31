@@ -45,7 +45,7 @@ local esp = {
     settings = {
         name = {enabled = true, color = Color3_fromRGB(255, 255, 255)},
         box = {enabled = true, color = Color3_fromRGB(255, 255, 255)},
-        health_bar = {enabled = false, side = "left"},
+        health_bar = {enabled = true, side = "left"},
         health_text = {enabled = false, color = Color3_fromRGB(255, 255, 255)},
         distance = {enabled = true, color = Color3_fromRGB(255, 255, 255)},
         weapon = {enabled = true, color = Color3_fromRGB(255, 255, 255)}
@@ -63,21 +63,16 @@ end
 
 function esp.get_health(v)
     local char = esp.get_character(v)
-    if not char then
-        return 0, 100
+    local hum = char and char:FindFirstChildOfClass("Humanoid")
+    if hum then
+        return hum.Health, hum.MaxHealth
     end
-
-    local hum = char:FindFirstChildOfClass("Humanoid")
-    if not hum then
-        return 100, 100
-    end
-
-    return hum.Health, hum.MaxHealth
+    return 0, 100
 end
 
 function esp.is_alive(v)
     local h, mh = esp.get_health(v)
-    return h > 0 or true
+    return h > 0
 end
 
 function esp.get_tool(v)
@@ -141,11 +136,11 @@ end
 
 function esp:new_player(plr)
     local drawings = {
-        name = esp:draw("Text", {Size = 14, Font = 3, Center = true, Outline = true, Visible = false, ZIndex = 2}),
-        tool = esp:draw("Text", {Size = 14, Font = 3, Center = true, Outline = true, Visible = false, ZIndex = 2}),
-        health_text = esp:draw("Text", {Size = 14, Font = 3, Center = true, Outline = true, Visible = false, ZIndex = 3}),
-        distance = esp:draw("Text", {Size = 14, Font = 3, Center = true, Outline = true, Visible = false, ZIndex = 2}),
-        weapon = esp:draw("Text", {Size = 14, Font = 3, Center = true, Outline = true, Visible = false, ZIndex = 2}),
+        name = esp:draw("Text", {Size = 14, Center = true, Outline = true, Visible = false, ZIndex = 2}),
+        tool = esp:draw("Text", {Size = 14, Center = true, Outline = true, Visible = false, ZIndex = 2}),
+        health_text = esp:draw("Text", {Size = 14, Center = true, Outline = true, Visible = false, ZIndex = 3}),
+        distance = esp:draw("Text", {Size = 14, Center = true, Outline = true, Visible = false, ZIndex = 2}),
+        weapon = esp:draw("Text", {Size = 14, Center = true, Outline = true, Visible = false, ZIndex = 2}),
         box_outline = esp:draw("Square", {Color = Color3_fromRGB(0,0,0), Thickness = 3, Visible = false, ZIndex = 0}),
         box = esp:draw("Square", {Thickness = 1, Visible = false, ZIndex = 1}),
         health_outline = esp:draw("Line", {Thickness = 3, Color = Color3_fromRGB(0,0,0), Visible = false, ZIndex = 0}),
@@ -167,46 +162,46 @@ function esp:update()
     for plr, objects in pairs(esp.players) do
         local char = esp.get_character(plr)
         local is_player = plr:IsA("Player")
+        local current_valid = char and esp.is_alive(plr)
         local snapshot = esp.last_seen[plr]
-
-        local current_valid = char ~= nil
 
         if current_valid then
             local root = char.PrimaryPart
-            local head = char:FindFirstChild("Head")
-        
-            if root and head then
-                local h, mh = esp.get_health(plr)
-            
-                snapshot = {
-                    root_position = root.Position,
-                    head_position = head.Position,
-                    up_vector = root.CFrame.UpVector,
-                    health = h,
-                    max_health = mh,
-                    tool = is_player and esp.get_tool(plr) or ""
-                }
-            
-                esp.last_seen[plr] = snapshot
-            else
-                current_valid = false
-            end
+            local head = char.Head
+            local h, mh = esp.get_health(plr)
+
+            snapshot = {
+                root_position = root.Position,
+                head_position = head.Position,
+                up_vector = root.CFrame.UpVector,
+                health = h,
+                max_health = mh,
+                tool = is_player and esp.get_tool(plr) or ""
+            }
+
+            esp.last_seen[plr] = snapshot
         end
 
-        local is_dormant = esp.dormant and not current_valid and snapshot ~= nil
+        local is_dormant = esp.dormant and not char and snapshot ~= nil
         local valid = current_valid or is_dormant
-
-        local transparency = is_dormant and 0.5 or 1
-
+            
         for _, obj in pairs(objects) do
-            obj.Transparency = transparency
+            obj.Transparency = is_dormant and 0.5 or 1
+        end
+
+        if valid and esp.team_check then
+            valid = esp.check_team(plr)
+        end
+
+        if not is_player and not esp.ai then
+            continue
         end
 
         if valid then
             local rootPos = snapshot.root_position
             local _, onScreen = Camera:WorldToViewportPoint(rootPos)
 
-            if onScreen or is_dormant then
+            if onScreen then
                 local boxPos, boxSize = esp.calculate_bounding_box(snapshot)
                 if boxPos then
                     local isTarget = esp.highlights.target.enabled and plr == esp.highlights.target.current
